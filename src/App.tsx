@@ -33,7 +33,7 @@ const translations = {
     white: '白',
     saveImage: '画像を保存',
     previewAlt: 'はんこプレビュー',
-    defaultName: '山田',
+    defaultName: '名前',
     languageAria: '言語',
   },
   en: {
@@ -53,7 +53,7 @@ const translations = {
     white: 'White',
     saveImage: 'Save image',
     previewAlt: 'Hanko preview',
-    defaultName: 'Smith',
+    defaultName: 'Name',
     languageAria: 'Language',
   },
 } as const;
