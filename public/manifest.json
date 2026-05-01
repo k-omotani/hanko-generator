@@ -1,6 +1,6 @@
 {
-  "short_name": "Hanko",
-  "name": "Hanko Generator",
+  "short_name": "はんこ絵文字",
+  "name": "はんこ絵文字ジェネレータ",
   "icons": [
     {
       "src": "hanko.svg",

@@ -18,7 +18,7 @@ const detectInitialLanguage = (): Language => {
 const translations = {
   ja: {
     githubTooltip: 'GitHubリポジトリ',
-    heading: 'はんこ風絵文字ジェネレータ',
+    heading: 'はんこ絵文字ジェネレータ',
     angle: '角度',
     name: '名前',
     advancedSettings: '詳細設定',
@@ -38,7 +38,7 @@ const translations = {
   },
   en: {
     githubTooltip: 'GitHub repository',
-    heading: 'Hanko-style Stamp Generator',
+    heading: 'Hanko Emoji Generator',
     angle: 'Angle',
     name: 'Name',
     advancedSettings: 'Advanced settings',
@@ -258,7 +258,7 @@ function App() {
             noWrap
             sx={{ flexGrow: 1, fontWeight: 700, letterSpacing: '0.04em' }}
           >
-            Hanko Generator
+            Hanko Emoji Generator
           </Typography>
           <Select
             value={language}
