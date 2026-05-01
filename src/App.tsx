@@ -3,10 +3,17 @@ import React, { useEffect, useState } from 'react';
 import {
   Accordion, AccordionDetails, AccordionSummary,
   AppBar, Button, Card, CardContent, Container, GlobalStyles, Grid,
-  Slider, TextField, Toolbar, Typography,
+  IconButton, Slider, TextField, Toolbar, Tooltip, Typography,
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
-import { AirlineSeatReclineExtra, ExpandMore, Man } from '@mui/icons-material';
+import { AirlineSeatReclineExtra, Approval, ExpandMore, GitHub, Man } from '@mui/icons-material';
+
+const CANVAS_SIZE = 400;
+const RADIUS = 170;
+const SCALE = RADIUS / 50;
+const LINE_WIDTH = 2 * SCALE;
+const OFFSET_LIMIT = Math.round(RADIUS);
+const REPO_URL = 'https://github.com/k-omotani/hanko-generator';
 
 const DEFAULT_FONT_SCALE = 1.0;
 const DEFAULT_LINE_HEIGHT = 1.0;
@@ -35,8 +42,10 @@ export const cropCanvas = (
   haze: number,
 ): HTMLCanvasElement => {
   const target = document.createElement("canvas");
+  target.width = CANVAS_SIZE;
+  target.height = CANVAS_SIZE;
   const ctx = target.getContext("2d")!;
-  const radius = 50;
+  const radius = RADIUS;
   const cx = target.width / 2;
   const cy = target.height / 2;
   const textCx = cx + offsetX;
@@ -45,7 +54,7 @@ export const cropCanvas = (
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2, true);
   ctx.strokeStyle = "red";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = LINE_WIDTH;
   ctx.stroke();
 
   const lines = text.length === 0 ? [''] : text.split('\n');
@@ -84,13 +93,13 @@ export const cropCanvas = (
   if (hazeLevel > 0) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, radius + 1.5, 0, Math.PI * 2, true);
+    ctx.arc(cx, cy, radius + 1.5 * SCALE, 0, Math.PI * 2, true);
     ctx.clip();
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = 'black';
 
     const rand = mulberry32(hazeLevel * 9973 + 1);
-    const dotCount = hazeLevel * 140;
+    const dotCount = Math.round(hazeLevel * 140 * SCALE * SCALE);
     const maxDotR = 0.4 + hazeLevel * 0.35;
     for (let i = 0; i < dotCount; i++) {
       const r = Math.sqrt(rand()) * (radius + 1);
@@ -164,14 +173,34 @@ function App() {
       <GlobalStyles styles={{ ul: { margin: 0, padding: 0, listStyle: 'none' } }} />
       <AppBar
         position="static"
-        color="default"
         elevation={0}
-        sx={{ borderBottom: (theme) => `1px solid ${theme.palette.divider}` }}
+        sx={{
+          background: 'linear-gradient(90deg, #ffffff 0%, #fff5f5 100%)',
+          color: 'text.primary',
+          borderBottom: '2px solid #c8102e',
+        }}
       >
         <Toolbar sx={{ flexWrap: 'wrap' }}>
-          <Typography variant="h6" color="inherit" noWrap sx={{ flexGrow: 1 }}>
+          <Approval sx={{ color: '#c8102e', mr: 1.5, fontSize: 28 }} />
+          <Typography
+            variant="h6"
+            noWrap
+            sx={{ flexGrow: 1, fontWeight: 700, letterSpacing: '0.04em' }}
+          >
             Hanko Generator
           </Typography>
+          <Tooltip title="GitHub repository">
+            <IconButton
+              component="a"
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub repository"
+              sx={{ color: 'text.primary' }}
+            >
+              <GitHub />
+            </IconButton>
+          </Tooltip>
         </Toolbar>
       </AppBar>
       <Container disableGutters maxWidth="sm" component="main" sx={{ pt: 8, pb: 6 }}>
@@ -183,9 +212,6 @@ function App() {
           gutterBottom
         >
           はんこ風絵文字ジェネレータ
-        </Typography>
-        <Typography variant="h5" align="center" color="text.secondary" component="p">
-          Japanese Traditional CampanyのDXのため、古き良きはんこ文化を残すため、我らは立ち上がる。
         </Typography>
       </Container>
       <Container maxWidth="md" component="main">
@@ -245,16 +271,16 @@ function App() {
                     <DebugRow
                       label="中心 X (px)"
                       value={offsetX}
-                      min={-50}
-                      max={50}
+                      min={-OFFSET_LIMIT}
+                      max={OFFSET_LIMIT}
                       step={1}
                       onChange={setOffsetX}
                     />
                     <DebugRow
                       label="中心 Y (px)"
                       value={offsetY}
-                      min={-50}
-                      max={50}
+                      min={-OFFSET_LIMIT}
+                      max={OFFSET_LIMIT}
                       step={1}
                       onChange={setOffsetY}
                     />
@@ -278,13 +304,16 @@ function App() {
                   <img
                     src={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze).toDataURL()}
                     alt="hanko preview"
+                    style={{ maxWidth: '100%', height: 'auto' }}
                   />
                 </Box>
-                <Button
-                  variant="contained"
-                  href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze).toDataURL()}
-                  download
-                >画像を保存</Button>
+                <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                  <Button
+                    variant="contained"
+                    href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze).toDataURL()}
+                    download
+                  >画像を保存</Button>
+                </Box>
               </CardContent>
             </Card>
           </Grid>
