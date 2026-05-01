@@ -12,6 +12,18 @@ const DEFAULT_FONT_SCALE = 1.0;
 const DEFAULT_LINE_HEIGHT = 1.0;
 const DEFAULT_OFFSET_X = 0;
 const DEFAULT_OFFSET_Y = 0;
+const DEFAULT_HAZE = 3;
+
+const mulberry32 = (seed: number) => {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
 
 export const cropCanvas = (
   text: string,
@@ -20,6 +32,7 @@ export const cropCanvas = (
   lineHeightFactor: number,
   offsetX: number,
   offsetY: number,
+  haze: number,
 ): HTMLCanvasElement => {
   const target = document.createElement("canvas");
   const ctx = target.getContext("2d")!;
@@ -66,6 +79,31 @@ export const cropCanvas = (
   });
 
   ctx.restore();
+
+  const hazeLevel = Math.max(0, Math.min(5, Math.round(haze)));
+  if (hazeLevel > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 1.5, 0, Math.PI * 2, true);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'black';
+
+    const rand = mulberry32(hazeLevel * 9973 + 1);
+    const dotCount = hazeLevel * 140;
+    const maxDotR = 0.4 + hazeLevel * 0.35;
+    for (let i = 0; i < dotCount; i++) {
+      const r = Math.sqrt(rand()) * (radius + 1);
+      const theta = rand() * Math.PI * 2;
+      const dx = cx + r * Math.cos(theta);
+      const dy = cy + r * Math.sin(theta);
+      const dotR = rand() * maxDotR + 0.15;
+      ctx.beginPath();
+      ctx.arc(dx, dy, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
   return target;
 };
@@ -122,6 +160,7 @@ function App() {
   const [lineHeight, setLineHeight] = useState(DEFAULT_LINE_HEIGHT);
   const [offsetX, setOffsetX] = useState(DEFAULT_OFFSET_X);
   const [offsetY, setOffsetY] = useState(DEFAULT_OFFSET_Y);
+  const [haze, setHaze] = useState(DEFAULT_HAZE);
   return (
     <React.Fragment>
       <GlobalStyles styles={{ ul: { margin: 0, padding: 0, listStyle: 'none' } }} />
@@ -224,6 +263,15 @@ function App() {
                       step={1}
                       onChange={setOffsetY}
                     />
+                    <DebugRow
+                      label="かすみ度 (0=なし, 5=最大)"
+                      value={haze}
+                      defaultValue={DEFAULT_HAZE}
+                      min={0}
+                      max={5}
+                      step={1}
+                      onChange={setHaze}
+                    />
                   </AccordionDetails>
                 </Accordion>
               </CardContent>
@@ -234,13 +282,13 @@ function App() {
               <CardContent>
                 <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', mb: 2 }}>
                   <img
-                    src={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY).toDataURL()}
+                    src={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze).toDataURL()}
                     alt="hanko preview"
                   />
                 </Box>
                 <Button
                   variant="contained"
-                  href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY).toDataURL()}
+                  href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze).toDataURL()}
                   download
                 >画像を保存</Button>
               </CardContent>
