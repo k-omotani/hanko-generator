@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Accordion, AccordionDetails, AccordionSummary,
   AppBar, Button, Card, CardContent, Container, GlobalStyles, Grid,
-  IconButton, Slider, TextField, Toolbar, Tooltip, Typography,
+  IconButton, Slider, TextField, ToggleButton, ToggleButtonGroup, Toolbar, Tooltip, Typography,
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { AirlineSeatReclineExtra, Approval, ExpandMore, GitHub, Man } from '@mui/icons-material';
@@ -20,6 +20,9 @@ const DEFAULT_LINE_HEIGHT = 1.0;
 const DEFAULT_OFFSET_X = 0;
 const DEFAULT_OFFSET_Y = 0;
 const DEFAULT_HAZE = 3;
+
+export type Background = 'transparent' | 'circle' | 'white';
+const DEFAULT_BACKGROUND: Background = 'transparent';
 
 const mulberry32 = (seed: number) => {
   let s = seed >>> 0;
@@ -40,6 +43,7 @@ export const cropCanvas = (
   offsetX: number,
   offsetY: number,
   haze: number,
+  background: Background,
 ): HTMLCanvasElement => {
   const target = document.createElement("canvas");
   target.width = CANVAS_SIZE;
@@ -114,6 +118,20 @@ export const cropCanvas = (
     ctx.restore();
   }
 
+  if (background !== 'transparent') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = 'white';
+    if (background === 'circle') {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(0, 0, target.width, target.height);
+    }
+    ctx.restore();
+  }
+
   return target;
 };
 
@@ -168,6 +186,7 @@ function App() {
   const [offsetX, setOffsetX] = useState(DEFAULT_OFFSET_X);
   const [offsetY, setOffsetY] = useState(DEFAULT_OFFSET_Y);
   const [haze, setHaze] = useState(DEFAULT_HAZE);
+  const [background, setBackground] = useState<Background>(DEFAULT_BACKGROUND);
   return (
     <React.Fragment>
       <GlobalStyles styles={{ ul: { margin: 0, padding: 0, listStyle: 'none' } }} />
@@ -292,6 +311,23 @@ function App() {
                       step={0.01}
                       onChange={setLineHeight}
                     />
+                    <Box sx={{ mb: 1 }}>
+                      <Typography>ダウンロード時の背景</Typography>
+                      <ToggleButtonGroup
+                        value={background}
+                        exclusive
+                        size="small"
+                        fullWidth
+                        onChange={(_e, v: Background | null) => {
+                          if (v !== null) setBackground(v);
+                        }}
+                        sx={{ mt: 1, '& .MuiToggleButton-root': { flex: 1 } }}
+                      >
+                        <ToggleButton value="transparent">透過</ToggleButton>
+                        <ToggleButton value="circle">白丸</ToggleButton>
+                        <ToggleButton value="white">白</ToggleButton>
+                      </ToggleButtonGroup>
+                    </Box>
                   </AccordionDetails>
                 </Accordion>
               </CardContent>
@@ -302,7 +338,7 @@ function App() {
               <CardContent>
                 <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', mb: 2 }}>
                   <img
-                    src={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze).toDataURL()}
+                    src={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze, background).toDataURL()}
                     alt="hanko preview"
                     style={{ maxWidth: '100%', height: 'auto' }}
                   />
@@ -310,7 +346,7 @@ function App() {
                 <Box sx={{ display: 'flex', justifyContent: 'center' }}>
                   <Button
                     variant="contained"
-                    href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze).toDataURL()}
+                    href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze, background).toDataURL()}
                     download
                   >画像を保存</Button>
                 </Box>
