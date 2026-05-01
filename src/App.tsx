@@ -3,10 +3,60 @@ import React, { useEffect, useState } from 'react';
 import {
   Accordion, AccordionDetails, AccordionSummary,
   AppBar, Button, Card, CardContent, Container, GlobalStyles, Grid,
-  IconButton, Slider, TextField, ToggleButton, ToggleButtonGroup, Toolbar, Tooltip, Typography,
+  IconButton, MenuItem, Select, Slider, TextField, ToggleButton, ToggleButtonGroup, Toolbar, Tooltip, Typography,
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { AirlineSeatReclineExtra, Approval, ExpandMore, GitHub, Man } from '@mui/icons-material';
+
+type Language = 'ja' | 'en';
+
+const detectInitialLanguage = (): Language => {
+  if (typeof navigator === 'undefined') return 'en';
+  return navigator.language.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+};
+
+const translations = {
+  ja: {
+    githubTooltip: 'GitHubリポジトリ',
+    heading: 'はんこ風絵文字ジェネレータ',
+    angle: '角度',
+    name: '名前',
+    advancedSettings: '詳細設定',
+    fontScale: 'フォントサイズ倍率',
+    haze: 'かすみ度',
+    centerX: '中心 X (px)',
+    centerY: '中心 Y (px)',
+    lineHeight: '行間',
+    downloadBackground: 'ダウンロード時の背景',
+    transparent: '透過',
+    whiteCircle: '白丸',
+    white: '白',
+    saveImage: '画像を保存',
+    previewAlt: 'はんこプレビュー',
+    defaultName: '山田',
+    languageAria: '言語',
+  },
+  en: {
+    githubTooltip: 'GitHub repository',
+    heading: 'Hanko-style Stamp Generator',
+    angle: 'Angle',
+    name: 'Name',
+    advancedSettings: 'Advanced settings',
+    fontScale: 'Font size scale',
+    haze: 'Haze level',
+    centerX: 'Center X (px)',
+    centerY: 'Center Y (px)',
+    lineHeight: 'Line height',
+    downloadBackground: 'Background on download',
+    transparent: 'Transparent',
+    whiteCircle: 'White circle',
+    white: 'White',
+    saveImage: 'Save image',
+    previewAlt: 'Hanko preview',
+    defaultName: 'Smith',
+    languageAria: 'Language',
+  },
+} as const;
 
 const CANVAS_SIZE = 400;
 const RADIUS = 170;
@@ -179,7 +229,9 @@ const DebugRow: React.FC<DebugRowProps> = ({ label, value, min, max, step, onCha
 };
 
 function App() {
-  const [name, setName] = useState("山田");
+  const [language, setLanguage] = useState<Language>(detectInitialLanguage);
+  const t = translations[language];
+  const [name, setName] = useState<string>(() => translations[detectInitialLanguage()].defaultName);
   const [angle, setAngle] = useState(0);
   const [fontScale, setFontScale] = useState(DEFAULT_FONT_SCALE);
   const [lineHeight, setLineHeight] = useState(DEFAULT_LINE_HEIGHT);
@@ -208,13 +260,23 @@ function App() {
           >
             Hanko Generator
           </Typography>
-          <Tooltip title="GitHub repository">
+          <Select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as Language)}
+            size="small"
+            inputProps={{ 'aria-label': t.languageAria }}
+            sx={{ mr: 1, minWidth: 110, bgcolor: '#ffffffaa' }}
+          >
+            <MenuItem value="ja">日本語</MenuItem>
+            <MenuItem value="en">English</MenuItem>
+          </Select>
+          <Tooltip title={t.githubTooltip}>
             <IconButton
               component="a"
               href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="GitHub repository"
+              aria-label={t.githubTooltip}
               sx={{ color: 'text.primary' }}
             >
               <GitHub />
@@ -230,7 +292,7 @@ function App() {
           color="text.primary"
           gutterBottom
         >
-          はんこ風絵文字ジェネレータ
+          {t.heading}
         </Typography>
       </Container>
       <Container maxWidth="md" component="main">
@@ -239,12 +301,12 @@ function App() {
             <Card>
               <CardContent>
                 <Box sx={{ mb: 2 }}>
-                  <Typography>角度</Typography>
+                  <Typography>{t.angle}</Typography>
                   <Stack spacing={2} direction="row" sx={{ mb: 1 }} alignItems="center">
                     <AirlineSeatReclineExtra />
                     <Slider
                       defaultValue={0}
-                      aria-label="Default"
+                      aria-label={t.angle}
                       valueLabelDisplay="auto"
                       min={0}
                       max={90}
@@ -255,9 +317,9 @@ function App() {
                     <Man />
                   </Stack>
 
-                  <Typography>名前</Typography>
+                  <Typography>{t.name}</Typography>
                   <TextField
-                    defaultValue={"山田"}
+                    value={name}
                     multiline
                     maxRows={8}
                     minRows={4}
@@ -268,11 +330,11 @@ function App() {
 
                 <Accordion defaultExpanded={false} disableGutters>
                   <AccordionSummary expandIcon={<ExpandMore />}>
-                    <Typography>詳細設定</Typography>
+                    <Typography>{t.advancedSettings}</Typography>
                   </AccordionSummary>
                   <AccordionDetails>
                     <DebugRow
-                      label="フォントサイズ倍率"
+                      label={t.fontScale}
                       value={fontScale}
                       min={0.4}
                       max={1.2}
@@ -280,7 +342,7 @@ function App() {
                       onChange={setFontScale}
                     />
                     <DebugRow
-                      label="かすみ度"
+                      label={t.haze}
                       value={haze}
                       min={0}
                       max={5}
@@ -288,7 +350,7 @@ function App() {
                       onChange={setHaze}
                     />
                     <DebugRow
-                      label="中心 X (px)"
+                      label={t.centerX}
                       value={offsetX}
                       min={-OFFSET_LIMIT}
                       max={OFFSET_LIMIT}
@@ -296,7 +358,7 @@ function App() {
                       onChange={setOffsetX}
                     />
                     <DebugRow
-                      label="中心 Y (px)"
+                      label={t.centerY}
                       value={offsetY}
                       min={-OFFSET_LIMIT}
                       max={OFFSET_LIMIT}
@@ -304,7 +366,7 @@ function App() {
                       onChange={setOffsetY}
                     />
                     <DebugRow
-                      label="行間"
+                      label={t.lineHeight}
                       value={lineHeight}
                       min={0.6}
                       max={1.4}
@@ -312,7 +374,7 @@ function App() {
                       onChange={setLineHeight}
                     />
                     <Box sx={{ mb: 1 }}>
-                      <Typography>ダウンロード時の背景</Typography>
+                      <Typography>{t.downloadBackground}</Typography>
                       <ToggleButtonGroup
                         value={background}
                         exclusive
@@ -323,9 +385,9 @@ function App() {
                         }}
                         sx={{ mt: 1, '& .MuiToggleButton-root': { flex: 1 } }}
                       >
-                        <ToggleButton value="transparent">透過</ToggleButton>
-                        <ToggleButton value="circle">白丸</ToggleButton>
-                        <ToggleButton value="white">白</ToggleButton>
+                        <ToggleButton value="transparent">{t.transparent}</ToggleButton>
+                        <ToggleButton value="circle">{t.whiteCircle}</ToggleButton>
+                        <ToggleButton value="white">{t.white}</ToggleButton>
                       </ToggleButtonGroup>
                     </Box>
                   </AccordionDetails>
@@ -339,7 +401,7 @@ function App() {
                 <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', mb: 2 }}>
                   <img
                     src={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze, background).toDataURL()}
-                    alt="hanko preview"
+                    alt={t.previewAlt}
                     style={{ maxWidth: '100%', height: 'auto' }}
                   />
                 </Box>
@@ -348,7 +410,7 @@ function App() {
                     variant="contained"
                     href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY, haze, background).toDataURL()}
                     download
-                  >画像を保存</Button>
+                  >{t.saveImage}</Button>
                 </Box>
               </CardContent>
             </Card>
