@@ -111,19 +111,18 @@ export const cropCanvas = (
 type DebugRowProps = {
   label: string;
   value: number;
-  defaultValue: number;
   min: number;
   max: number;
   step: number;
   onChange: (v: number) => void;
 };
 
-const DebugRow: React.FC<DebugRowProps> = ({ label, value, defaultValue, min, max, step, onChange }) => {
+const DebugRow: React.FC<DebugRowProps> = ({ label, value, min, max, step, onChange }) => {
   const [text, setText] = useState(String(value));
   useEffect(() => { setText(String(value)); }, [value]);
   return (
     <Box sx={{ mb: 2 }}>
-      <Typography>{label} (初期値 {defaultValue})</Typography>
+      <Typography>{label}</Typography>
       <Stack direction="row" spacing={2} alignItems="center">
         <Slider
           value={value}
@@ -131,7 +130,6 @@ const DebugRow: React.FC<DebugRowProps> = ({ label, value, defaultValue, min, ma
           min={min}
           max={max}
           step={step}
-          marks={[{ value: defaultValue, label: '初期値' }]}
           onChange={(_e: Event, v: number | Array<number>) => {
             if (typeof v === 'number') onChange(v);
           }}
@@ -218,6 +216,7 @@ function App() {
                     multiline
                     maxRows={8}
                     minRows={4}
+                    fullWidth
                     onChange={(event: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => setName(event.target.value)}
                   />
                 </Box>
@@ -230,25 +229,22 @@ function App() {
                     <DebugRow
                       label="フォントサイズ倍率"
                       value={fontScale}
-                      defaultValue={DEFAULT_FONT_SCALE}
                       min={0.4}
                       max={1.2}
                       step={0.01}
                       onChange={setFontScale}
                     />
                     <DebugRow
-                      label="行間"
-                      value={lineHeight}
-                      defaultValue={DEFAULT_LINE_HEIGHT}
-                      min={0.6}
-                      max={1.4}
-                      step={0.01}
-                      onChange={setLineHeight}
+                      label="かすみ度"
+                      value={haze}
+                      min={0}
+                      max={5}
+                      step={1}
+                      onChange={setHaze}
                     />
                     <DebugRow
                       label="中心 X (px)"
                       value={offsetX}
-                      defaultValue={DEFAULT_OFFSET_X}
                       min={-50}
                       max={50}
                       step={1}
@@ -257,20 +253,18 @@ function App() {
                     <DebugRow
                       label="中心 Y (px)"
                       value={offsetY}
-                      defaultValue={DEFAULT_OFFSET_Y}
                       min={-50}
                       max={50}
                       step={1}
                       onChange={setOffsetY}
                     />
                     <DebugRow
-                      label="かすみ度 (0=なし, 5=最大)"
-                      value={haze}
-                      defaultValue={DEFAULT_HAZE}
-                      min={0}
-                      max={5}
-                      step={1}
-                      onChange={setHaze}
+                      label="行間"
+                      value={lineHeight}
+                      min={0.6}
+                      max={1.4}
+                      step={0.01}
+                      onChange={setLineHeight}
                     />
                   </AccordionDetails>
                 </Accordion>
