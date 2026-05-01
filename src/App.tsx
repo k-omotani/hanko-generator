@@ -66,7 +66,7 @@ function App() {
       </Container>
       <Container maxWidth="md" component="main">
         <Grid container spacing={2}>
-          <Grid xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Card>{
               input(
                 (n: string) => {
@@ -77,7 +77,7 @@ function App() {
                 }
               )}</Card>
           </Grid>
-          <Grid xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Card>{card(name, angle)}</Card>
           </Grid>
         </Grid>
@@ -105,10 +105,6 @@ const card = (text: string, angle: number) => (
   </CardContent>
 );
 
-const download = (url: string) => {
-
-}
-
 const input = (
   onChangeName: (name: string) => void,
   onChangeAngle: (angle: number) => void,
@@ -131,7 +127,7 @@ const input = (
           valueLabelDisplay="auto"
           min={0}
           max={90}
-          onChange={(event: React.SyntheticEvent | Event, value: number | Array<number>) => {
+          onChange={(_event: Event, value: number | Array<number>) => {
             if (typeof value === "number") {
               onChangeAngle(-value)
             }
@@ -154,4 +150,3 @@ const input = (
 );
 
 export default App;
-
