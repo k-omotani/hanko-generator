@@ -1,40 +1,127 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-import { AppBar, Button, Card, CardContent, Container, GlobalStyles, Grid, Slider, TextField, Toolbar, Typography } from '@mui/material';
+import {
+  Accordion, AccordionDetails, AccordionSummary,
+  AppBar, Button, Card, CardContent, Container, GlobalStyles, Grid,
+  Slider, TextField, Toolbar, Typography,
+} from '@mui/material';
 import { Box, Stack } from '@mui/system';
-import { AirlineSeatReclineExtra, Man } from '@mui/icons-material';
+import { AirlineSeatReclineExtra, ExpandMore, Man } from '@mui/icons-material';
 
-export const cropCanvas = (text: string, angle: number): HTMLCanvasElement => {
+const DEFAULT_FONT_SCALE = 1.0;
+const DEFAULT_LINE_HEIGHT = 1.0;
+const DEFAULT_OFFSET_X = 0;
+const DEFAULT_OFFSET_Y = 0;
+
+export const cropCanvas = (
+  text: string,
+  angle: number,
+  fontScale: number,
+  lineHeightFactor: number,
+  offsetX: number,
+  offsetY: number,
+): HTMLCanvasElement => {
   const target = document.createElement("canvas");
   const ctx = target.getContext("2d")!;
-  const fontSize = '40px'
+  const radius = 50;
+  const cx = target.width / 2;
+  const cy = target.height / 2;
+  const textCx = cx + offsetX;
+  const textCy = cy + offsetY;
 
-  var x = (target.width / 2);
-  var y = (target.height / 2);
   ctx.beginPath();
-  ctx.arc(x, y, 50, 0, Math.PI * 2, true); // Outer circle
-  ctx.strokeStyle = "red"
-  ctx.lineWidth = 2
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2, true);
+  ctx.strokeStyle = "red";
+  ctx.lineWidth = 2;
   ctx.stroke();
 
+  const lines = text.length === 0 ? [''] : text.split('\n');
 
+  const baseSize = 100;
+  ctx.font = `${baseSize}px serif`;
+  const maxLineWidth = Math.max(0, ...lines.map(l => ctx.measureText(l).width));
+  const blockHeight = lines.length * baseSize * lineHeightFactor;
+  const diameter = radius * 2;
+  const denom = Math.max(maxLineWidth, blockHeight);
+  const fontSize = denom > 0 ? (diameter * fontScale * baseSize) / denom : baseSize;
+  const lineStep = fontSize * lineHeightFactor;
+
+  ctx.save();
   ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2, true);
+  ctx.clip();
 
-  ctx.translate(x, y);
+  ctx.translate(textCx, textCy);
   ctx.rotate(angle * Math.PI / 180);
-  ctx.translate(-x, -y);
-  ctx.font = fontSize + ' serif';
+  ctx.translate(-textCx, -textCy);
+
+  ctx.font = `${fontSize}px serif`;
   ctx.fillStyle = 'red';
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-  ctx.fillText(text, x, y + 15);
+  const firstLineY = textCy - (lines.length - 1) * lineStep / 2;
+  lines.forEach((line, i) => {
+    ctx.fillText(line, textCx, firstLineY + i * lineStep);
+  });
+
+  ctx.restore();
 
   return target;
+};
+
+type DebugRowProps = {
+  label: string;
+  value: number;
+  defaultValue: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
+};
+
+const DebugRow: React.FC<DebugRowProps> = ({ label, value, defaultValue, min, max, step, onChange }) => {
+  const [text, setText] = useState(String(value));
+  useEffect(() => { setText(String(value)); }, [value]);
+  return (
+    <Box sx={{ mb: 2 }}>
+      <Typography>{label} (初期値 {defaultValue})</Typography>
+      <Stack direction="row" spacing={2} alignItems="center">
+        <Slider
+          value={value}
+          valueLabelDisplay="auto"
+          min={min}
+          max={max}
+          step={step}
+          marks={[{ value: defaultValue, label: '初期値' }]}
+          onChange={(_e: Event, v: number | Array<number>) => {
+            if (typeof v === 'number') onChange(v);
+          }}
+        />
+        <TextField
+          type="number"
+          size="small"
+          value={text}
+          inputProps={{ min, max, step }}
+          onChange={(e) => {
+            setText(e.target.value);
+            const v = parseFloat(e.target.value);
+            if (!Number.isNaN(v)) onChange(v);
+          }}
+          sx={{ width: 110, flexShrink: 0 }}
+        />
+      </Stack>
+    </Box>
+  );
 };
 
 function App() {
   const [name, setName] = useState("山田");
   const [angle, setAngle] = useState(0);
+  const [fontScale, setFontScale] = useState(DEFAULT_FONT_SCALE);
+  const [lineHeight, setLineHeight] = useState(DEFAULT_LINE_HEIGHT);
+  const [offsetX, setOffsetX] = useState(DEFAULT_OFFSET_X);
+  const [offsetY, setOffsetY] = useState(DEFAULT_OFFSET_Y);
   return (
     <React.Fragment>
       <GlobalStyles styles={{ ul: { margin: 0, padding: 0, listStyle: 'none' } }} />
@@ -67,86 +154,102 @@ function App() {
       <Container maxWidth="md" component="main">
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Card>{
-              input(
-                (n: string) => {
-                  setName(n)
-                },
-                (a: number) => {
-                  setAngle(a)
-                }
-              )}</Card>
+            <Card>
+              <CardContent>
+                <Box sx={{ mb: 2 }}>
+                  <Typography>角度</Typography>
+                  <Stack spacing={2} direction="row" sx={{ mb: 1 }} alignItems="center">
+                    <AirlineSeatReclineExtra />
+                    <Slider
+                      defaultValue={0}
+                      aria-label="Default"
+                      valueLabelDisplay="auto"
+                      min={0}
+                      max={90}
+                      onChange={(_event: Event, value: number | Array<number>) => {
+                        if (typeof value === "number") setAngle(-value);
+                      }}
+                    />
+                    <Man />
+                  </Stack>
+
+                  <Typography>名前</Typography>
+                  <TextField
+                    defaultValue={"山田"}
+                    multiline
+                    maxRows={8}
+                    minRows={4}
+                    onChange={(event: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => setName(event.target.value)}
+                  />
+                </Box>
+
+                <Accordion defaultExpanded={false} disableGutters>
+                  <AccordionSummary expandIcon={<ExpandMore />}>
+                    <Typography>詳細設定</Typography>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <DebugRow
+                      label="フォントサイズ倍率"
+                      value={fontScale}
+                      defaultValue={DEFAULT_FONT_SCALE}
+                      min={0.4}
+                      max={1.2}
+                      step={0.01}
+                      onChange={setFontScale}
+                    />
+                    <DebugRow
+                      label="行間"
+                      value={lineHeight}
+                      defaultValue={DEFAULT_LINE_HEIGHT}
+                      min={0.6}
+                      max={1.4}
+                      step={0.01}
+                      onChange={setLineHeight}
+                    />
+                    <DebugRow
+                      label="中心 X (px)"
+                      value={offsetX}
+                      defaultValue={DEFAULT_OFFSET_X}
+                      min={-50}
+                      max={50}
+                      step={1}
+                      onChange={setOffsetX}
+                    />
+                    <DebugRow
+                      label="中心 Y (px)"
+                      value={offsetY}
+                      defaultValue={DEFAULT_OFFSET_Y}
+                      min={-50}
+                      max={50}
+                      step={1}
+                      onChange={setOffsetY}
+                    />
+                  </AccordionDetails>
+                </Accordion>
+              </CardContent>
+            </Card>
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Card>{card(name, angle)}</Card>
+            <Card>
+              <CardContent>
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', mb: 2 }}>
+                  <img
+                    src={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY).toDataURL()}
+                    alt="hanko preview"
+                  />
+                </Box>
+                <Button
+                  variant="contained"
+                  href={cropCanvas(name, angle, fontScale, lineHeight, offsetX, offsetY).toDataURL()}
+                  download
+                >画像を保存</Button>
+              </CardContent>
+            </Card>
           </Grid>
         </Grid>
       </Container>
     </React.Fragment>
   );
 }
-
-const card = (text: string, angle: number) => (
-  <CardContent>
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'baseline',
-        mb: 2,
-      }}>
-      <img src={cropCanvas(text, angle).toDataURL()} alt="hanko preview"></img>
-    </Box>
-    <Button
-      variant="contained"
-      href={cropCanvas(text, angle).toDataURL()}
-      download
-    >画像を保存</Button>
-  </CardContent>
-);
-
-const input = (
-  onChangeName: (name: string) => void,
-  onChangeAngle: (angle: number) => void,
-) => (
-  <CardContent>
-    <Box
-      sx={{
-        justifyContent: 'center',
-        alignItems: 'baseline',
-        mb: 2,
-      }}>
-      <Typography>
-        角度
-      </Typography>
-      <Stack spacing={2} direction="row" sx={{ mb: 1 }} alignItems="center">
-        <AirlineSeatReclineExtra />
-        <Slider
-          defaultValue={0}
-          aria-label="Default"
-          valueLabelDisplay="auto"
-          min={0}
-          max={90}
-          onChange={(_event: Event, value: number | Array<number>) => {
-            if (typeof value === "number") {
-              onChangeAngle(-value)
-            }
-          }}
-        />
-        <Man />
-      </Stack>
-      <Typography>
-        名前
-      </Typography>
-      <TextField
-        defaultValue={"山田"}
-        multiline
-        maxRows={8}
-        minRows={4}
-        onChange={(event: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => { onChangeName(event.target.value) }}
-      />
-    </Box>
-  </CardContent>
-);
 
 export default App;
